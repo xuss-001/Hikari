@@ -10,6 +10,12 @@ export async function getUserSubscriptionPlan(
 ): Promise<UserSubscriptionPlan> {
   const subscription = await getSubscription(supabase, userId);
 
+  const { data: customerData } = await supabase
+    .from('customers')
+    .select('stripe_customer_id')
+    .eq('id', userId)
+    .maybeSingle();
+
   const isPro =
     subscription &&
     (subscription.status === 'active' || subscription.status === 'trialing') &&
@@ -20,8 +26,9 @@ export async function getUserSubscriptionPlan(
 
   return {
     ...plan,
-    stripe_customer_id: null,
+    stripe_customer_id: customerData?.stripe_customer_id || null,
     stripe_subscription_id: subscription?.id || null,
+    stripe_price_id: subscription?.price_id || null,
     stripe_current_period_end: subscription?.current_period_end
       ? new Date(subscription.current_period_end).getTime()
       : 0,

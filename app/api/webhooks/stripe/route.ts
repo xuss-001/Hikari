@@ -18,7 +18,8 @@ const relevantEvents = new Set([
   'checkout.session.completed',
   'customer.subscription.created',
   'customer.subscription.updated',
-  'customer.subscription.deleted'
+  'customer.subscription.deleted',
+  'invoice.payment_succeeded'
 ]);
 
 export async function POST(req: Request) {
@@ -94,16 +95,24 @@ export async function POST(req: Request) {
         case 'invoice.payment_succeeded':
           const invoice = event.data.object as Stripe.Invoice;
 
-          console.log('Invoice', invoice);
-          console.log('Invoice subscripton reason', invoice.billing_reason);
+          console.log('Invoice', invoice.id);
+          console.log('Invoice subscription reason', invoice.billing_reason);
 
-          if (invoice.billing_reason === 'subscription_cycle') {
-            const subscriptionId = invoice.subscription;
-            const customerId = invoice.customer;
+          if (invoice.subscription && invoice.customer) {
+            const subscriptionId = typeof invoice.subscription === 'string' 
+              ? invoice.subscription 
+              : invoice.subscription.id;
+            const customerId = typeof invoice.customer === 'string' 
+              ? invoice.customer 
+              : invoice.customer.id;
 
-            console.log('It is subscription cycle.');
-
-            console.log(`Successfully reset questions_counter for user `);
+            console.log('Updating subscription status for invoice payment success.');
+            await manageSubscriptionStatusChange(
+              subscriptionId,
+              customerId,
+              false
+            );
+            console.log('Subscription status updated from invoice payment success.');
           }
           break;
         default:

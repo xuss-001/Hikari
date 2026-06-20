@@ -60,7 +60,7 @@ export type SubscriptionPlan = {
 };
 
 export type UserSubscriptionPlan = SubscriptionPlan &
-  Pick<User, 'stripe_customer_id' | 'stripe_subscription_id'> & {
+  Pick<User, 'stripe_customer_id' | 'stripe_subscription_id' | 'stripe_price_id'> & {
     stripe_current_period_end: number;
     isPro: boolean;
   };
