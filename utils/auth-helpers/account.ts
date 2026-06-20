@@ -4,13 +4,17 @@ import { createClient } from '@/utils/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import { stripe } from '@/utils/stripe/config';
 import { getErrorRedirect, getStatusRedirect } from '@/utils/helpers';
-import { createOrRetrieveCustomer } from '@/utils/supabase/admin';
-import Stripe from 'stripe';
 
 async function getServiceRoleClient() {
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!serviceRoleKey) {
+    throw new Error(
+      'SUPABASE_SERVICE_ROLE_KEY is not configured. Account deletion requires admin privileges.'
+    );
+  }
   return createAdminClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-    process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    serviceRoleKey,
     {
       auth: {
         autoRefreshToken: false,
@@ -18,6 +22,62 @@ async function getServiceRoleClient() {
       }
     }
   );
+}
+
+async function getStripeCustomerIdOnly(
+  supabaseAdmin: ReturnType<typeof getServiceRoleClient> extends Promise<infer T>
+    ? T
+    : never,
+  userId: string,
+  userEmail: string
+): Promise<string | null> {
+  try {
+    const { data: existingSupabaseCustomer, error: queryError } =
+      await supabaseAdmin
+        .from('customers')
+        .select('stripe_customer_id')
+        .eq('id', userId)
+        .maybeSingle();
+
+    if (queryError) {
+      console.warn(
+        `Supabase customer lookup failed (query): ${queryError.message}`
+      );
+    }
+
+    let stripeCustomerId: string | undefined;
+
+    if (existingSupabaseCustomer?.stripe_customer_id) {
+      try {
+        const existingStripeCustomer = await stripe.customers.retrieve(
+          existingSupabaseCustomer.stripe_customer_id
+        );
+        if (!existingStripeCustomer.deleted) {
+          stripeCustomerId = existingStripeCustomer.id;
+        }
+      } catch (err) {
+        console.warn('Stripe customer not found by ID, falling back to email');
+      }
+    }
+
+    if (!stripeCustomerId && userEmail) {
+      try {
+        const stripeCustomers = await stripe.customers.list({
+          email: userEmail
+        });
+        if (stripeCustomers.data.length > 0) {
+          stripeCustomerId = stripeCustomers.data[0].id;
+        }
+      } catch (err) {
+        console.warn('Stripe customer lookup by email failed:', err);
+      }
+    }
+
+    return stripeCustomerId || null;
+  } catch (error) {
+    console.warn('Could not retrieve Stripe customer:', error);
+    return null;
+  }
 }
 
 export async function deleteAccount() {
@@ -42,16 +102,11 @@ export async function deleteAccount() {
   try {
     const supabaseAdmin = await getServiceRoleClient();
 
-    let stripeCustomerId: string | null = null;
-
-    try {
-      stripeCustomerId = await createOrRetrieveCustomer({
-        uuid: userId,
-        email: userEmail
-      });
-    } catch (err) {
-      console.warn('Could not retrieve Stripe customer:', err);
-    }
+    const stripeCustomerId = await getStripeCustomerIdOnly(
+      supabaseAdmin,
+      userId,
+      userEmail
+    );
 
     if (stripeCustomerId) {
       try {
@@ -74,7 +129,7 @@ export async function deleteAccount() {
       }
     }
 
-    const { error: postsError } = await supabase
+    const { error: postsError } = await supabaseAdmin
       .from('posts')
       .delete()
       .eq('user_id', userId);
@@ -83,7 +138,7 @@ export async function deleteAccount() {
       console.warn('Could not delete user posts:', postsError);
     }
 
-    const { error: subscriptionsError } = await supabase
+    const { error: subscriptionsError } = await supabaseAdmin
       .from('subscriptions')
       .delete()
       .eq('user_id', userId);
@@ -92,7 +147,7 @@ export async function deleteAccount() {
       console.warn('Could not delete user subscriptions:', subscriptionsError);
     }
 
-    const { error: customersError } = await supabase
+    const { error: customersError } = await supabaseAdmin
       .from('customers')
       .delete()
       .eq('id', userId);
@@ -101,7 +156,7 @@ export async function deleteAccount() {
       console.warn('Could not delete customer record:', customersError);
     }
 
-    const { error: usersError } = await supabase
+    const { error: usersError } = await supabaseAdmin
       .from('users')
       .delete()
       .eq('id', userId);
