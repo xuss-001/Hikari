@@ -7,9 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { signUp } from '@/utils/auth-helpers/server';
+import { signInWithOAuth } from '@/utils/auth-helpers/client';
 import { handleRequest } from '@/utils/auth-helpers/client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { Github, Chrome } from 'lucide-react';
 
 export default function SignUp() {
   const router = useRouter();
@@ -18,6 +20,24 @@ export default function SignUp() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     setIsSubmitting(true); // Disable the button while the request is being handled
     await handleRequest(e, signUp, router);
+    setIsSubmitting(false);
+  };
+
+  const oAuthProviders = [
+    {
+      name: 'github',
+      displayName: 'GitHub',
+      icon: <Github className="mr-2 h-4 w-4" />
+    },
+    {
+      name: 'google',
+      displayName: 'Google',
+      icon: <Chrome className="mr-2 h-4 w-4" />
+    }
+  ];
+  const handleOAuthSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    setIsSubmitting(true); // Disable the button while the request is being handled
+    await signInWithOAuth(e);
     setIsSubmitting(false);
   };
 
@@ -93,14 +113,25 @@ export default function SignUp() {
             </div>
             <Separator className="my-6" />
             <div className="grid gap-2">
-              <Button variant="outline" className="w-full">
-                <GithubIcon className="mr-2 h-4 w-4" />
-                Sign up with GitHub
-              </Button>
-              <Button variant="outline" className="w-full" disabled={true}>
-                <ChromeIcon className="mr-2 h-4 w-4" />
-                Sign up with Google
-              </Button>
+              {oAuthProviders.map((provider) => (
+                <form
+                  key={provider.name}
+                  className="pb-2"
+                  onSubmit={(e) => handleOAuthSubmit(e)}
+                >
+                  <input type="hidden" name="provider" value={provider.name} />
+                  <Button
+                    variant="outline"
+                    type="submit"
+                    className="w-full"
+                    loading={isSubmitting}
+                    disabled={provider.name === 'google'} // Disable button if provider is Google
+                  >
+                    {provider.icon}
+                    Sign up with {provider.displayName}
+                  </Button>
+                </form>
+              ))}
             </div>
             <p className="text-muted-foreground text-xs text-center my-2">
               For testing purposes, only Github is available.
