@@ -5,10 +5,11 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { PlusCircle, Edit, Trash, FileText } from 'lucide-react'
+import { PlusCircle, Edit, Trash, FileText, Crown, AlertTriangle } from 'lucide-react'
 import { api } from "@/trpc/react"
 import { useToast } from "@/components/ui/use-toast"
 import { User } from '@supabase/supabase-js'
+import Link from 'next/link'
 
 interface Post {
   id: number;
@@ -28,6 +29,7 @@ export default function Posts({ user }: PostsProps) {
   const utils = api.useUtils()
 
   const { data: posts, isLoading, error: fetchError } = api.posts.getAll.useQuery()
+  const { data: subscriptionPlan, isLoading: planLoading } = api.subscription.getPlan.useQuery()
 
   useEffect(() => {
     if (fetchError) {
@@ -112,13 +114,55 @@ export default function Posts({ user }: PostsProps) {
     deletePost.mutate({ id })
   }
 
-  if (isLoading) {
+  const postCount = posts?.length ?? 0;
+  const maxPosts = subscriptionPlan?.maxPosts ?? Infinity;
+  const hasReachedLimit = !subscriptionPlan?.isPro && postCount >= maxPosts;
+
+  if (isLoading || planLoading) {
     return <div>Loading posts...</div>
   }
 
   return (
     <div className="container mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6">Post Dashboard</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold">Post Dashboard</h1>
+        <div className="flex items-center gap-2">
+          {subscriptionPlan?.isPro ? (
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-100 to-amber-200 text-amber-800 text-sm font-medium">
+              <Crown className="h-4 w-4" />
+              <span>Pro Plan</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span>{postCount} / {maxPosts} posts</span>
+              <Link href="/pricing">
+                <Button variant="outline" size="sm" className="ml-2">
+                  <Crown className="mr-2 h-4 w-4" /> Upgrade
+                </Button>
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      {hasReachedLimit && !editingPost && (
+        <Card className="mb-6 border-amber-200 bg-amber-50">
+          <CardContent className="pt-6">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-amber-800">Post limit reached</h3>
+                <p className="text-sm text-amber-700 mt-1">
+                  You've reached your limit of {maxPosts} posts. 
+                  <Link href="/pricing" className="underline font-medium ml-1">
+                    Upgrade to Pro
+                  </Link> for unlimited posts!
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       
       <Card className="mb-8">
         <CardHeader>
@@ -133,6 +177,7 @@ export default function Posts({ user }: PostsProps) {
               : setNewPost({...newPost, title: e.target.value})
             }
             className="mb-4"
+            disabled={hasReachedLimit && !editingPost}
           />
           <Textarea
             placeholder="Post Content"
@@ -142,14 +187,19 @@ export default function Posts({ user }: PostsProps) {
               : setNewPost({...newPost, content: e.target.value})
             }
             className="mb-4"
+            disabled={hasReachedLimit && !editingPost}
           />
         </CardContent>
         <CardFooter>
           {editingPost ? (
             <Button onClick={handleUpdatePost}>Update Post</Button>
           ) : (
-            <Button onClick={handleCreatePost}>
-              <PlusCircle className="mr-2 h-4 w-4" /> Create Post
+            <Button 
+              onClick={handleCreatePost} 
+              disabled={hasReachedLimit}
+            >
+              <PlusCircle className="mr-2 h-4 w-4" /> 
+              {hasReachedLimit ? 'Upgrade to Create More' : 'Create Post'}
             </Button>
           )}
         </CardFooter>

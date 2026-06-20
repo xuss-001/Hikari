@@ -56,6 +56,7 @@ export type SubscriptionPlan = {
   name: string;
   description: string;
   stripe_price_id: string;
+  maxPosts: number;
 };
 
 export type UserSubscriptionPlan = SubscriptionPlan &
