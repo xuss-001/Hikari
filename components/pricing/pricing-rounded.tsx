@@ -10,11 +10,11 @@ import {
 } from '@/components/ui/card-header';
 import type { Tables } from '@/types/db';
 import { getStripe } from '@/utils/stripe/client';
-import { checkoutWithStripe } from '@/utils/stripe/server';
+import { checkoutWithStripe, createStripePortal } from '@/utils/stripe/server';
 import { getErrorRedirect } from '@/utils/helpers';
 import { User } from '@supabase/supabase-js';
 import { useRouter, usePathname } from 'next/navigation';
-import { Moon } from 'lucide-react';
+import { Moon, Loader2 } from 'lucide-react';
 import pricingPlans from '@/config/pricing';
 import { dummyPricing } from '@/config/pricing';
 
@@ -88,6 +88,33 @@ export default function PricingRounded({
 
     const stripe = await getStripe();
     stripe?.redirectToCheckout({ sessionId });
+
+    setPriceIdLoading(undefined);
+  };
+
+  const handleManageSubscription = async (price: Price) => {
+    setPriceIdLoading(price.id);
+
+    if (!user) {
+      setPriceIdLoading(undefined);
+      return router.push('/signup');
+    }
+
+    const result = await createStripePortal(currentPath);
+
+    if (typeof result === 'string' && result.startsWith('http')) {
+      window.location.href = result;
+    } else if (typeof result === 'string' && result.startsWith('/')) {
+      router.push(result);
+    } else {
+      router.push(
+        getErrorRedirect(
+          currentPath,
+          'An unknown error occurred.',
+          'Please try again later or contact a system administrator.'
+        )
+      );
+    }
 
     setPriceIdLoading(undefined);
   };
@@ -189,10 +216,24 @@ export default function PricingRounded({
                     <Button
                       variant="default"
                       type="button"
-                      onClick={() => handleStripeCheckout(price)}
+                      onClick={() =>
+                        subscription
+                          ? handleManageSubscription(price)
+                          : handleStripeCheckout(price)
+                      }
                       className="mt-4 w-full rounded-4xl"
+                      disabled={priceIdLoading === price.id}
                     >
-                      {subscription ? 'Manage' : 'Subscribe'}
+                      {priceIdLoading === price.id ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Loading...
+                        </>
+                      ) : subscription ? (
+                        'Manage'
+                      ) : (
+                        'Subscribe'
+                      )}
                     </Button>
                     <ul className="mt-4 space-y-2">
                       {features.map((feature, index) => (
