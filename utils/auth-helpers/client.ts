@@ -8,32 +8,39 @@ import { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.share
 
 export async function handleRequest(
   e: React.FormEvent<HTMLFormElement>,
-  requestFunc: (formData: FormData) => Promise<string>,
+  requestFunc: (
+    formData: FormData
+  ) => Promise<string | null | undefined | void>,
   router: AppRouterInstance | null = null
 ): Promise<boolean | void> {
   // Prevent default form submission refresh
   e.preventDefault();
 
   const formData = new FormData(e.currentTarget);
-  const redirectUrl: string = await requestFunc(formData);
+  const redirectUrl = await requestFunc(formData);
 
-  if (router) {
-    // If client-side router is provided, use it to redirect
-    return router.push(redirectUrl);
-  } else {
-    // Otherwise, redirect server-side
-    return await redirectToPath(redirectUrl);
+  // Only navigate if a valid redirect URL was returned.
+  // Functions like signInWithOAuth handle navigation themselves (e.g. OAuth redirect),
+  // so they return void/null and we should NOT attempt an extra router.push.
+  if (typeof redirectUrl === 'string' && redirectUrl.length > 0) {
+    if (router) {
+      // If client-side router is provided, use it to redirect
+      return router.push(redirectUrl);
+    } else {
+      // Otherwise, redirect server-side
+      return await redirectToPath(redirectUrl);
+    }
   }
 }
 
-export async function signInWithOAuth(e: React.FormEvent<HTMLFormElement>) {
-  // Prevent default form submission refresh
-  e.preventDefault();
-  const formData = new FormData(e.currentTarget);
+export async function signInWithOAuth(
+  formData: FormData
+): Promise<void> {
   const provider = String(formData.get('provider')).trim() as Provider;
 
-
-  // Create client-side supabase client and call signInWithOAuth
+  // Create client-side supabase client and call signInWithOAuth.
+  // This function internally triggers a full-page navigation to the OAuth provider,
+  // so we intentionally do not return a redirect URL.
   const supabase = createClient();
   const redirectURL = getURL('/auth/callback');
   await supabase.auth.signInWithOAuth({

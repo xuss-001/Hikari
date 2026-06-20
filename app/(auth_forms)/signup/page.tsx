@@ -37,7 +37,7 @@ export default function SignUp() {
   ];
   const handleOAuthSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     setIsSubmitting(true); // Disable the button while the request is being handled
-    await signInWithOAuth(e);
+    await handleRequest(e, signInWithOAuth, router);
     setIsSubmitting(false);
   };
 
