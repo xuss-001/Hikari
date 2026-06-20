@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { createStripePortal } from '@/utils/stripe/server';
 import { Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { useStripePortal } from '@/hooks/use-stripe-portal';
 
 interface ManageSubscriptionButtonProps {
   className?: string;
@@ -15,22 +15,24 @@ export function ManageSubscriptionButton({
 }: ManageSubscriptionButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const { openPortal } = useStripePortal();
 
   const handleManageSubscription = async () => {
     setIsLoading(true);
     try {
-      const result = await createStripePortal('/dashboard/account');
+      const { portalUrl, errorRedirect } = await openPortal('/dashboard/account');
 
-      if (typeof result === 'string' && result.startsWith('http')) {
-        window.location.href = result;
-      } else if (typeof result === 'string' && result.startsWith('/')) {
-        window.location.href = result;
-      } else {
+      if (errorRedirect) {
         toast({
           title: 'Error',
           description: 'Failed to open subscription management.',
           variant: 'destructive'
         });
+        return;
+      }
+
+      if (portalUrl) {
+        window.location.href = portalUrl;
       }
     } catch (error) {
       console.error('Error managing subscription:', error);

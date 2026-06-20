@@ -10,13 +10,14 @@ import {
 } from '@/components/ui/card-header';
 import type { Tables } from '@/types/db';
 import { getStripe } from '@/utils/stripe/client';
-import { checkoutWithStripe, createStripePortal } from '@/utils/stripe/server';
+import { checkoutWithStripe } from '@/utils/stripe/server';
 import { getErrorRedirect } from '@/utils/helpers';
 import { User } from '@supabase/supabase-js';
 import { useRouter, usePathname } from 'next/navigation';
 import { Moon, Loader2 } from 'lucide-react';
 import pricingPlans from '@/config/pricing';
 import { dummyPricing } from '@/config/pricing';
+import { useStripePortal } from '@/hooks/use-stripe-portal';
 
 type Subscription = Tables<'subscriptions'>;
 type Product = Tables<'products'>;
@@ -56,6 +57,7 @@ export default function PricingRounded({
     useState<BillingInterval>('month');
   const [priceIdLoading, setPriceIdLoading] = useState<string>();
   const currentPath = usePathname();
+  const { openPortal } = useStripePortal();
 
   const handleStripeCheckout = async (price: Price) => {
     setPriceIdLoading(price.id);
@@ -100,20 +102,19 @@ export default function PricingRounded({
       return router.push('/signup');
     }
 
-    const result = await createStripePortal(currentPath);
+    const { portalUrl, errorRedirect } = await openPortal(currentPath);
 
-    if (typeof result === 'string' && result.startsWith('http')) {
-      window.location.href = result;
-    } else if (typeof result === 'string' && result.startsWith('/')) {
-      router.push(result);
-    } else {
-      router.push(
-        getErrorRedirect(
-          currentPath,
-          'An unknown error occurred.',
-          'Please try again later or contact a system administrator.'
-        )
-      );
+    if (errorRedirect) {
+      setPriceIdLoading(undefined);
+      return router.push(errorRedirect);
+    }
+
+    if (portalUrl) {
+      if (portalUrl.startsWith('http')) {
+        window.location.href = portalUrl;
+      } else {
+        router.push(portalUrl);
+      }
     }
 
     setPriceIdLoading(undefined);
