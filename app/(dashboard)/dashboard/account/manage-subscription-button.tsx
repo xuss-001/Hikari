@@ -20,19 +20,16 @@ export function ManageSubscriptionButton({
   const handleManageSubscription = async () => {
     setIsLoading(true);
     try {
-      const { portalUrl, errorRedirect } = await openPortal('/dashboard/account');
+      const result = await openPortal('/dashboard/account');
 
-      if (errorRedirect) {
+      if (result.success) {
+        window.location.href = result.url;
+      } else {
         toast({
           title: 'Error',
-          description: 'Failed to open subscription management.',
+          description: result.errorMessage,
           variant: 'destructive'
         });
-        return;
-      }
-
-      if (portalUrl) {
-        window.location.href = portalUrl;
       }
     } catch (error) {
       console.error('Error managing subscription:', error);

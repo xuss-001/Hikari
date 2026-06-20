@@ -102,19 +102,16 @@ export default function PricingRounded({
       return router.push('/signup');
     }
 
-    const { portalUrl, errorRedirect } = await openPortal(currentPath);
+    const result = await openPortal(currentPath);
 
-    if (errorRedirect) {
-      setPriceIdLoading(undefined);
-      return router.push(errorRedirect);
-    }
-
-    if (portalUrl) {
-      if (portalUrl.startsWith('http')) {
-        window.location.href = portalUrl;
+    if (result.success) {
+      if (result.url.startsWith('http')) {
+        window.location.href = result.url;
       } else {
-        router.push(portalUrl);
+        router.push(result.url);
       }
+    } else {
+      router.push(result.errorRedirect);
     }
 
     setPriceIdLoading(undefined);
