@@ -14,13 +14,23 @@ import {
   signInWithOAuth,
   handleRequest
 } from '@/utils/auth-helpers/client';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { Github, Chrome } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { Github, Chrome, Info } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export default function SignIn() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showSignUpHint, setShowSignUpHint] = useState(false);
+
+  useEffect(() => {
+    // If user was redirected here from a failed sign-up OAuth flow,
+    // show a hint that they can go back to the sign-up page.
+    const flow = searchParams.get('flow');
+    setShowSignUpHint(flow === 'signup');
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     setIsSubmitting(true); // Disable the button while the request is being handled
@@ -68,6 +78,22 @@ export default function SignIn() {
                 Enter your email below to sign in to your account
               </p>
             </div>
+            {showSignUpHint && (
+              <Alert>
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  You were trying to sign up.{' '}
+                  <Link
+                    href="/signup"
+                    className="font-medium underline underline-offset-4 hover:text-primary"
+                    prefetch={false}
+                  >
+                    Go back to sign up
+                  </Link>{' '}
+                  if you don't have an account yet.
+                </AlertDescription>
+              </Alert>
+            )}
             <form
               noValidate={true}
               className="grid gap-4"

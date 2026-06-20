@@ -2,14 +2,25 @@ import { createClient } from '@/utils/supabase/server';
 import { NextResponse } from 'next/server';
 import { NextRequest } from 'next/server';
 import { getErrorRedirect, getStatusRedirect } from '@/utils/helpers';
-
-const NEW_USER_THRESHOLD_MS = 10 * 1000; // 10 seconds
+import { env } from '@/env.mjs';
 
 function isNewUser(createdAt: string | null | undefined): boolean {
   if (!createdAt) return false;
   const created = new Date(createdAt).getTime();
   const now = Date.now();
-  return now - created < NEW_USER_THRESHOLD_MS;
+  return now - created < env.OAUTH_NEW_USER_THRESHOLD_MS;
+}
+
+function buildFlowAwarePath(
+  origin: string,
+  basePath: string,
+  flow: 'signin' | 'signup' | null
+): string {
+  const path = `${origin}${basePath}`;
+  if (flow === 'signup') {
+    return `${path}?flow=signup`;
+  }
+  return path;
 }
 
 export async function GET(request: NextRequest) {
@@ -25,9 +36,16 @@ export async function GET(request: NextRequest) {
     const { error, data } = await supabase.auth.exchangeCodeForSession(code);
 
     if (error) {
+      // Preserve the flow context on error so the user doesn't lose their
+      // sign-up vs sign-in context when they retry.
+      const errorRedirectPath = buildFlowAwarePath(
+        requestUrl.origin,
+        '/signin',
+        flow
+      );
       return NextResponse.redirect(
         getErrorRedirect(
-          `${requestUrl.origin}/signin`,
+          errorRedirectPath,
           error.name,
           "Sorry, we weren't able to log you in. Please try again."
         )

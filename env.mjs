@@ -11,7 +11,10 @@ export const env = createEnv({
     STRIPE_WEBHOOK_SECRET: z.string().min(1).optional(),
     STRIPE_PRO_MONTHLY_PLAN_ID: z.string().min(1).optional(),
     GITHUB_ACCESS_TOKEN: z.string().optional(),
-    SERVER_API_KEY: z.string().optional()
+    SERVER_API_KEY: z.string().optional(),
+    // Time window (in milliseconds) to consider a user as "newly created"
+    // after OAuth sign-up. Defaults to 5 minutes (300000ms).
+    OAUTH_NEW_USER_THRESHOLD_MS: z.coerce.number().int().positive().default(300000)
   },
   client: {
     NEXT_PUBLIC_APP_URL: z.string().min(1)
@@ -24,6 +27,7 @@ export const env = createEnv({
     STRIPE_PRO_MONTHLY_PLAN_ID: process.env.STRIPE_PRO_MONTHLY_PLAN_ID,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     GITHUB_ACCESS_TOKEN: process.env.GITHUB_ACCESS_TOKEN,
-    SERVER_API_KEY: process.env.SERVER_API_KEY
+    SERVER_API_KEY: process.env.SERVER_API_KEY,
+    OAUTH_NEW_USER_THRESHOLD_MS: process.env.OAUTH_NEW_USER_THRESHOLD_MS
   }
 });
