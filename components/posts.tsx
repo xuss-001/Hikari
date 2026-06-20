@@ -81,6 +81,17 @@ export default function Posts({ user }: PostsProps) {
   })
 
   const deletePost = api.posts.delete.useMutation({
+    onMutate: async (deletedPost) => {
+      await utils.posts.getAll.cancel()
+      const previousPosts = utils.posts.getAll.getData()
+      if (previousPosts) {
+        utils.posts.getAll.setData(
+          undefined,
+          previousPosts.filter((post) => post.id !== deletedPost.id)
+        )
+      }
+      return { previousPosts }
+    },
     onSuccess: async () => {
       await utils.posts.getAll.invalidate()
       toast({
@@ -88,13 +99,19 @@ export default function Posts({ user }: PostsProps) {
         description: "Post deleted successfully!",
       })
     },
-    onError: (error) => {
+    onError: (error, _, context) => {
+      if (context?.previousPosts) {
+        utils.posts.getAll.setData(undefined, context.previousPosts)
+      }
       console.error("Error deleting post:", error);
       toast({
         title: "Error",
         description: error.message,
         variant: "destructive",
       })
+    },
+    onSettled: async () => {
+      await utils.posts.getAll.invalidate()
     },
   })
 
@@ -211,11 +228,22 @@ export default function Posts({ user }: PostsProps) {
           <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
           <h2 className="text-2xl font-semibold mb-2">No Posts Yet</h2>
           <p className="text-muted-foreground mb-4">
-            Create your first post to get started!
+            {hasReachedLimit 
+              ? "You've reached your post limit. Upgrade to Pro to create more posts!"
+              : "Create your first post to get started!"
+            }
           </p>
-          <Button onClick={() => document.querySelector('input')?.focus()}>
-            <PlusCircle className="mr-2 h-4 w-4" /> Create Your First Post
-          </Button>
+          {hasReachedLimit ? (
+            <Link href="/pricing">
+              <Button>
+                <Crown className="mr-2 h-4 w-4" /> Upgrade to Create Posts
+              </Button>
+            </Link>
+          ) : (
+            <Button onClick={() => document.querySelector('input')?.focus()}>
+              <PlusCircle className="mr-2 h-4 w-4" /> Create Your First Post
+            </Button>
+          )}
         </CardContent>
       </Card>
     ) : (
