@@ -33,16 +33,21 @@ export async function handleRequest(
   }
 }
 
+export type OAuthFlow = 'signin' | 'signup';
+
 export async function signInWithOAuth(
   formData: FormData
 ): Promise<void> {
   const provider = String(formData.get('provider')).trim() as Provider;
+  const flow = (formData.get('flow') as OAuthFlow) || 'signin';
 
   // Create client-side supabase client and call signInWithOAuth.
   // This function internally triggers a full-page navigation to the OAuth provider,
   // so we intentionally do not return a redirect URL.
+  // We append the `flow` param to the callback URL so the callback route
+  // can distinguish between sign-in and sign-up flows and handle new users appropriately.
   const supabase = createClient();
-  const redirectURL = getURL('/auth/callback');
+  const redirectURL = getURL(`/auth/callback?flow=${flow}`);
   await supabase.auth.signInWithOAuth({
     provider: provider,
     options: {

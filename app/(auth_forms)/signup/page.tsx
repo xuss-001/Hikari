@@ -120,6 +120,7 @@ export default function SignUp() {
                   onSubmit={(e) => handleOAuthSubmit(e)}
                 >
                   <input type="hidden" name="provider" value={provider.name} />
+                  <input type="hidden" name="flow" value="signup" />
                   <Button
                     variant="outline"
                     type="submit"
