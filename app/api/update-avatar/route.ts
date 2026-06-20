@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/utils/supabase/server';
+import { createServiceClient } from '@/utils/supabase/service';
 
 export async function POST(request: Request) {
   const supabase = createClient();
@@ -12,7 +13,8 @@ export async function POST(request: Request) {
 
   const { avatarUrl }: { avatarUrl: string } = await request.json();
 
-  const { data, error } = await supabase
+  const serviceSupabase = createServiceClient();
+  const { data, error } = await serviceSupabase
     .from('users')
     .update({ avatar_url: avatarUrl })
     .eq('id', user.id);

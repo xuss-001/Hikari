@@ -1,8 +1,8 @@
 import { toDateTime } from '@/utils/helpers';
 import { stripe } from '@/utils/stripe/config';
-import { createClient } from '@supabase/supabase-js';
+import { createServiceClient } from '@/utils/supabase/service';
 import Stripe from 'stripe';
-import type { Database, Tables, TablesInsert } from '@/types/db';
+import type { Tables, TablesInsert } from '@/types/db';
 
 type Product = Tables<'products'>;
 type Price = Tables<'prices'>;
@@ -10,10 +10,7 @@ type Price = Tables<'prices'>;
 // Change to control trial period length
 const TRIAL_PERIOD_DAYS = 0;
 
-const supabase = createClient<Database>(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-);
+const supabase = createServiceClient();
 
 const upsertProductRecord = async (product: Stripe.Product) => {
   const productData: Product = {
