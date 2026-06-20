@@ -2,46 +2,25 @@ import { z } from "zod";
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
 import { createClient } from "@/utils/supabase/server";
 import { TRPCError } from "@trpc/server";
-import { getUserSubscriptionPlan } from "@/lib/subscription";
 
 export const postsRouter = createTRPCRouter({
   create: protectedProcedure
     .input(z.object({ title: z.string().min(1), content: z.string().nullable() }))
     .mutation(async ({ input, ctx }) => {
       const supabase = createClient();
-      
-      const subscriptionPlan = await getUserSubscriptionPlan(supabase, ctx.user.id);
-      
-      const { count, error: countError } = await supabase
-        .from('posts')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', ctx.user.id);
-      
-      if (countError) {
-        console.error("Error counting posts:", countError);
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: countError.message });
-      }
-      
-      if ((count ?? 0) >= subscriptionPlan.maxPosts) {
-        throw new TRPCError({ 
-          code: 'FORBIDDEN', 
-          message: `You have reached your post limit of ${subscriptionPlan.maxPosts} posts. Upgrade to Pro for unlimited posts!` 
-        });
-      }
 
-      const { data, error } = await supabase
-        .from('posts')
-        .insert({
-          user_id: ctx.user.id,
-          title: input.title,
-          content: input.content,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
+      const { data, error } = await supabase.rpc('create_post_with_limit', {
+        p_title: input.title,
+        p_content: input.content
+      });
 
       if (error) {
+        if (error.message.includes('POST_LIMIT_EXCEEDED')) {
+          throw new TRPCError({
+            code: 'FORBIDDEN',
+            message: error.message.replace('POST_LIMIT_EXCEEDED: ', '')
+          });
+        }
         console.error("Error creating post:", error);
         throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: error.message });
       }
