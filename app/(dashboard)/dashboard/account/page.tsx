@@ -19,7 +19,9 @@ import {
   getSubscription
 } from '@/utils/supabase/queries';
 import { updateName, updateEmail } from '@/utils/auth-helpers/server';
-import { ImageUpload } from './image-upload'; 
+import { ImageUpload } from './image-upload';
+import { ManageSubscriptionButton } from './manage-subscription-button';
+import { DeleteAccountDialog } from './delete-account-dialog';
 import { redirect } from 'next/navigation';
 
 export default async function AccountPage() {
@@ -119,7 +121,7 @@ export default async function AccountPage() {
               </div>
             </CardContent>
             <CardFooter>
-              <Button>Manage Subscription</Button>
+              <ManageSubscriptionButton />
             </CardFooter>
           </Card>
         ) : (
@@ -176,9 +178,7 @@ export default async function AccountPage() {
                     </p>
                   </div>
                 </div>
-                <Button variant="destructive" size="sm">
-                  Delete
-                </Button>
+                <DeleteAccountDialog userEmail={user.email || ''} />
               </div>
             </div>
           </CardContent>
