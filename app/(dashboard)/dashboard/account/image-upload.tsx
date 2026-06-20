@@ -57,7 +57,7 @@ export function ImageUpload({ user }: { user: any }) {
         await fetch('/api/update-avatar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: user.id, avatarUrl: uploadedImageUrl }),
+          body: JSON.stringify({ avatarUrl: uploadedImageUrl }),
         });
         toast({
           title: "Successfully uploaded image",
