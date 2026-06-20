@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { Database } from '@/types/db';
 import { User } from '@/types/main'
-import Image from "next/image"
+import { User as UserIcon } from 'lucide-react';
 
 interface UserAccountNavProps extends React.HTMLAttributes<HTMLDivElement> {
   user: {
@@ -24,6 +24,21 @@ interface UserAccountNavProps extends React.HTMLAttributes<HTMLDivElement> {
     email: string | null; 
   };
   key?: string;
+}
+
+function getAvatarSrc(avatarUrl: string | null | undefined): string | undefined {
+  if (!avatarUrl) return undefined;
+  return `${avatarUrl}?t=${Date.now()}`;
+}
+
+function getInitials(name: string | null | undefined): string {
+  if (!name) return 'U';
+  return name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
 }
 
 export function UserAccountNav({ user }: UserAccountNavProps) {
@@ -35,6 +50,8 @@ export function UserAccountNav({ user }: UserAccountNavProps) {
     router.refresh()
   }
 
+  const avatarSrc = getAvatarSrc(user?.avatar_url);
+  const initials = getInitials(user?.full_name);
 
   return (
     <DropdownMenu>
@@ -44,14 +61,15 @@ export function UserAccountNav({ user }: UserAccountNavProps) {
         size="icon"
         className="overflow-hidden rounded-full"
       >
-        <Image
-          src={`${user?.avatar_url || "/placeholder-user.jpg"}?t=${Date.now()}`}
-          width={36}
-          height={36}
-          alt="Avatar"
-          className="overflow-hidden rounded-full"
-          unoptimized
-        />
+        <Avatar className="h-9 w-9">
+          {avatarSrc ? (
+            <AvatarImage src={avatarSrc} alt="Avatar" className="overflow-hidden rounded-full" />
+          ) : null}
+          <AvatarFallback className="overflow-hidden rounded-full">
+            <span className="sr-only">{user?.full_name || 'User'}</span>
+            {initials || <UserIcon className="h-4 w-4" />}
+          </AvatarFallback>
+        </Avatar>
       </Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">

@@ -1,6 +1,6 @@
 'use client'
 
-import { ChangeEvent, useRef, useState, useTransition } from "react";
+import { ChangeEvent, useMemo, useRef, useState, useTransition } from "react";
 import { toast } from "@/components/ui/use-toast";
 import Image from "next/image";
 import { uploadImage } from "@/utils/supabase/storage/client";
@@ -13,8 +13,17 @@ interface ImageUploadProps {
   avatarUrl: string | null;
 }
 
+const DEFAULT_AVATAR_PLACEHOLDER =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" fill="%23e5e7eb"/><circle cx="48" cy="38" r="16" fill="%239ca3af"/><ellipse cx="48" cy="76" rx="28" ry="20" fill="%239ca3af"/></svg>';
+
+function formatAvatarUrl(url: string | null | undefined): string {
+  if (!url) return DEFAULT_AVATAR_PLACEHOLDER;
+  return `${url}?t=${Date.now()}`;
+}
+
 export function ImageUpload({ userId, avatarUrl }: ImageUploadProps) {
-  const [currentAvatarUrl, setCurrentAvatarUrl] = useState(`${avatarUrl}?t=${Date.now()}`);
+  const initialAvatarUrl = useMemo(() => formatAvatarUrl(avatarUrl), [avatarUrl]);
+  const [currentAvatarUrl, setCurrentAvatarUrl] = useState(initialAvatarUrl);
   const [imageUrl, setImageUrl] = useState("");
   const imageInputRef = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
@@ -51,7 +60,7 @@ export function ImageUpload({ userId, avatarUrl }: ImageUploadProps) {
         return;
       }
       if (uploadedImageUrl) {
-        setCurrentAvatarUrl(`${uploadedImageUrl}?t=${Date.now()}`);
+        setCurrentAvatarUrl(formatAvatarUrl(uploadedImageUrl));
         await fetch('/api/update-avatar', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -72,7 +81,7 @@ export function ImageUpload({ userId, avatarUrl }: ImageUploadProps) {
       <span className="text-sm font-medium">Avatar Image</span>
       <div className="ml-1 w-24 h-24 rounded-lg overflow-hidden border-2 border-primary p-0.5">
       <Image 
-        src={imageUrl || currentAvatarUrl || '/default-avatar.png'} 
+        src={imageUrl || currentAvatarUrl} 
         width={96} 
         height={96} 
         alt="User Avatar" 
