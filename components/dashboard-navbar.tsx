@@ -18,12 +18,15 @@ import { Package2, Search, Settings, Menu } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 
 import { NavItem, iconComponents } from '@/config/dashboard';
+import { Tables } from '@/types/db';
+
+type UserDetails = Tables<'users'>;
 
 export function Navbar({
   userDetails,
   navConfig
 }: {
-  userDetails: any;
+  userDetails: UserDetails;
   navConfig: NavItem[];
 }) {
   const pathname = usePathname();

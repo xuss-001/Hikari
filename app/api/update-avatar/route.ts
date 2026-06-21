@@ -11,7 +11,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { avatarUrl }: { avatarUrl: string } = await request.json();
+  const { avatarUrl }: { avatarUrl: string | null | undefined } = await request.json();
+
+  if (!avatarUrl || typeof avatarUrl !== 'string' || avatarUrl.trim().length === 0) {
+    return NextResponse.json({ error: 'Invalid avatar URL' }, { status: 400 });
+  }
 
   const serviceSupabase = createServiceClient();
   const { data, error } = await serviceSupabase
